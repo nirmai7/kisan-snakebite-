@@ -1,0 +1,92 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny Catch-All Gate
+    match /{document=**} {
+      allow read, write: if false;
+    }
+    
+    // ----------------------------------------
+    // Shared Secure Helpers
+    // ----------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    
+    function incoming() {
+      return request.resource.data;
+    }
+    
+    function existing() {
+      return resource.data;
+    }
+    
+    // ----------------------------------------
+    // Emergency Ticket Schema Guard
+    // ----------------------------------------
+    function isValidEmergency(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.userId is string && data.userId.size() <= 128
+        && data.farmerName is string && data.farmerName.size() <= 150
+        && data.status in ['active_alert', 'transport_en_route', 'arrived_at_hospital', 'stable', 'resolved']
+        && (data.phone == null || (data.phone is string && data.phone.size() <= 30))
+        && (data.locationName == null || (data.locationName is string && data.locationName.size() <= 200))
+        && (data.snakeSpecies == null || (data.snakeSpecies is string && data.snakeSpecies.size() <= 100))
+        && (data.severity == null || data.severity in ['low', 'medium', 'high'])
+        && (data.firstAidCompleted == null || data.firstAidCompleted is bool)
+        && (data.createdAt is timestamp)
+        && (data.updatedAt is timestamp);
+    }
+    
+    // ----------------------------------------
+    // Match Blocks
+    // ----------------------------------------
+    match /emergencies/{emergencyId} {
+      // Single reads are public so families can track progress/location using their shared custom link
+      allow get: if true;
+      
+      // Queries are strictly locked down to prevent bulk user harvesting (Anti-Scraping Principle)
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      
+      allow create: if isSignedIn()
+        && isValidId(emergencyId)
+        && incoming().userId == request.auth.uid
+        && isValidEmergency(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+        
+      allow update: if isSignedIn()
+        && isValidId(emergencyId)
+        && existing().userId == request.auth.uid
+        && incoming().userId == request.auth.uid
+        && isValidEmergency(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasAny([
+            'status', 'phone', 'locationName', 'snakeSpecies', 'confidence', 
+            'symptoms', 'severity', 'firstAidCompleted', 'trackerProgress', 
+            'assignedTransport', 'updatedAt'
+          ])
+        );
+        
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+    }
+    
+    match /hospitals/{hospitalId} {
+      // Regional clinics, antivenom counts and ambulance routes are public-read for farmer safety
+      allow read: if true;
+      
+      // Inventory updates must occur via the server or system integrations
+      allow write: if false;
+    }
+  }
+}

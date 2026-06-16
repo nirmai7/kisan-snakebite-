@@ -1,0 +1,56 @@
+{
+  "entities": {
+    "Emergency": {
+      "title": "Emergency",
+      "description": "An active snakebite emergency incident tracker.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier of the emergency" },
+        "userId": { "type": "string", "description": "The UID of the user who filed the emergency" },
+        "farmerName": { "type": "string", "description": "The name of the farmer" },
+        "phone": { "type": "string", "description": "SOS emergency contact phone" },
+        "status": { "type": "string", "enum": ["active_alert", "transport_en_route", "arrived_at_hospital", "stable", "resolved"], "description": "Emergency status" },
+        "latitude": { "type": "number", "description": "Location latitude" },
+        "longitude": { "type": "number", "description": "Location longitude" },
+        "locationName": { "type": "string", "description": "Descriptive location e.g. North Fields" },
+        "snakeSpecies": { "type": "string", "description": "Identified snake species or Unknown" },
+        "confidence": { "type": "number", "description": "AI analysis confidence score" },
+        "symptoms": { "type": "array", "description": "Reported symptoms" },
+        "severity": { "type": "string", "enum": ["low", "medium", "high"], "description": "Severity level" },
+        "firstAidCompleted": { "type": "boolean", "description": "Whether basic first aid is completed" },
+        "trackerProgress": { "type": "array", "description": "Log of milestones" },
+        "assignedTransport": { "type": "object", "description": "The transport service assigned details" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp of creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Timestamp of update" }
+      },
+      "required": ["id", "userId", "farmerName", "status", "createdAt", "updatedAt"]
+    },
+    "Hospital": {
+      "title": "Hospital",
+      "description": "Information about local state clinics, hospitals, their transport, and antivenom stock.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique clinic identifier" },
+        "name": { "type": "string", "description": "Hospital name" },
+        "latitude": { "type": "number", "description": "Latitude coordinate" },
+        "longitude": { "type": "number", "description": "Longitude coordinate" },
+        "address": { "type": "string", "description": "Visual address" },
+        "phone": { "type": "string", "description": "Contact number" },
+        "antivenomStock": { "type": "object", "description": "Inventory count mapping snake type to vial count" },
+        "transportAvailable": { "type": "boolean", "description": "Whether an emergency responder vehicle is currently ready" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last inventory update" }
+      },
+      "required": ["id", "name", "latitude", "longitude", "antivenomStock", "transportAvailable"]
+    }
+  },
+  "firestore": {
+    "emergencies/{emergencyId}": {
+      "schema": "Emergency",
+      "description": "Contains active SOS & tracked incidents."
+    },
+    "hospitals/{hospitalId}": {
+      "schema": "Hospital",
+      "description": "Contains details about regional medical clinics and active antivenom inventory."
+    }
+  }
+}

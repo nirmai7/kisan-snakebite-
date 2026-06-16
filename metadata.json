@@ -1,0 +1,6 @@
+{
+  "name": "Kisan Snakebite Responder",
+  "description": "A life-saving safety portal for agricultural workers to identify snake species, access emergency triage guides, calculate offline clinic directions, and trigger live SOS trackers with medical support coordination for family tracing.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
